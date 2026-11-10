@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>剪刀石頭布｜終極大對決</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 28px 16px;
+    display: grid; place-items: center;
+    font-family: system-ui, "Noto Sans TC", sans-serif;
+    color: #f5f3ff;
+    background: radial-gradient(circle at top, #3b276b, #151329 58%, #0b1020);
+  }
+  .game {
+    width: min(100%, 620px); padding: 30px;
+    border: 1px solid #7662a8; border-radius: 24px;
+    background: rgba(25, 22, 49, .94);
+    box-shadow: 0 22px 70px #0008;
+  }
+  h1 { margin: 0 0 8px; text-align: center; font-size: clamp(26px, 5vw, 36px); }
+  .sub { text-align: center; color: #c7bce8; margin: 0 0 24px; }
+  label { display: block; margin: 14px 0 6px; color: #ded6f7; }
+  input {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid #65558c; background: #17152b; color: white; font-size: 16px;
+  }
+  button {
+    cursor: pointer; border: 0; border-radius: 13px; padding: 12px 16px;
+    font-size: 16px; font-weight: 700; color: #21183b;
+    background: linear-gradient(135deg, #d9c7ff, #a8d8ff);
+    transition: transform .15s, filter .15s;
+  }
+  button:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  button:disabled { cursor: not-allowed; opacity: .45; transform: none; }
+  .start { width: 100%; margin-top: 18px; }
+  .panel {
+    margin-top: 20px; padding: 18px; border-radius: 16px;
+    background: #17152b; border: 1px solid #40365e;
+  }
+  .hidden { display: none; }
+  .welcome { color: #d9caff; text-align: center; line-height: 1.7; }
+  .score { display: flex; justify-content: space-around; gap: 12px; text-align: center; }
+  .score strong { display: block; font-size: 32px; color: #d9c7ff; }
+  .round { color: #bdb2df; text-align: center; margin-bottom: 14px; }
+  .choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .choices button { min-width: 112px; font-size: 18px; }
+  .result { min-height: 56px; text-align: center; line-height: 1.65; color: #eee8ff; }
+  .log { max-height: 150px; overflow: auto; color: #bdb5d5; font-size: 14px; line-height: 1.7; }
+  .restart { display: block; margin: 16px auto 0; }
+  .note { text-align: center; color: #9f96bc; font-size: 12px; margin: 20px 0 0; }
+</style>
+</head>
+<body>
+<main class="game">
+  <h1>✊ ✋ ✌️ 終極大對決</h1>
+  <p class="sub">冒險者挑戰賽｜先獲得 3 勝的人就是贏家！</p>
+
+  <section id="setup">
+    <label for="playerName">冒險者名字</label>
+    <input id="playerName" maxlength="24" placeholder="請輸入你的冒險者名字">
+    <label for="equipment">你的使用裝備</label>
+    <input id="equipment" maxlength="30" placeholder="例如：黃金鍵盤、魔法魔杖">
+    <button class="start" id="startBtn">開始挑戰</button>
+  </section>
+
+  <section id="arena" class="hidden">
+    <div class="panel welcome" id="welcome"></div>
+    <div class="panel">
+      <div class="round" id="round">第 1 回合</div>
+      <div class="score">
+        <div>🧙 你<strong id="playerScore">0</strong>勝</div>
+        <div>🤖 電腦<strong id="computerScore">0</strong>勝</div>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="round">請選擇你要出的拳！</p>
+      <div class="choices">
+        <button data-choice="剪刀">✌️ 剪刀</button>
+        <button data-choice="石頭">✊ 石頭</button>
+        <button data-choice="布">✋ 布</button>
+      </div>
+      <p class="result" id="result" aria-live="polite">準備好了嗎？</p>
+    </div>
+    <div class="panel">
+      <strong>📜 對戰紀錄</strong>
+      <div class="log" id="log">冒險開始！</div>
+    </div>
+    <button class="restart hidden" id="restartBtn">再玩一次</button>
+  </section>
+  <p class="note">祝你獲勝，成為剪刀石頭布大師！</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let playerWins = 0, computerWins = 0, roundNum = 1, playerName = "", equipment = "";
+const options = ["剪刀", "石頭", "布"];
+
+$("startBtn").addEventListener("click", () => {
+  playerName = $("playerName").value.trim() || "無名冒險者";
+  equipment = $("equipment").value.trim() || "勇氣";
+  $("setup").classList.add("hidden");
+  $("arena").classList.remove("hidden");
+  $("welcome").textContent = `歡迎勇敢的冒險者【${playerName}】！你已經裝備了【${equipment}】，準備好迎接猜拳挑戰！`;
+  updateScore();
+});
+
+document.querySelectorAll("[data-choice]").forEach(button => {
+  button.addEventListener("click", () => play(button.dataset.choice));
+});
+
+function play(playerChoice) {
+  if (playerWins >= 3 || computerWins >= 3) return;
+  const computerChoice = options[Math.floor(Math.random() * options.length)];
+  let message = "";
+  if (playerChoice === computerChoice) {
+    message = "平手！沒有人得分。";
+  } else if (
+    (playerChoice === "剪刀" && computerChoice === "布") ||
+    (playerChoice === "石頭" && computerChoice === "剪刀") ||
+    (playerChoice === "布" && computerChoice === "石頭")
+  ) {
+    playerWins++;
+    message = "🎉 這回合你贏了！";
+  } else {
+    computerWins++;
+    message = "💥 這回合電腦贏了！";
+  }
+
+  $("result").textContent = `你出了「${playerChoice}」，電腦出了「${computerChoice}」。${message}`;
+  const entry = document.createElement("div");
+  entry.textContent = `第 ${roundNum} 回合：你 ${playerChoice}／電腦 ${computerChoice}－${message}`;
+  $("log").prepend(entry);
+  roundNum++;
+  updateScore();
+
+  if (playerWins === 3 || computerWins === 3) finishGame();
+}
+
+function updateScore() {
+  $("playerScore").textContent = playerWins;
+  $("computerScore").textContent = computerWins;
+  $("round").textContent = `第 ${roundNum} 回合`;
+}
+
+function finishGame() {
+  document.querySelectorAll("[data-choice]").forEach(button => button.disabled = true);
+  $("round").textContent = "🌟 最終結果 🌟";
+  $("result").textContent = playerWins === 3
+    ? `🏆 恭喜 ${playerName} 以 ${playerWins}：${computerWins} 擊敗電腦，成為剪刀石頭布大師！`
+    : `💻 很可惜，電腦以 ${computerWins}：${playerWins} 獲得最終勝利，下次再來挑戰吧！`;
+  $("restartBtn").classList.remove("hidden");
+}
+
+$("restartBtn").addEventListener("click", () => {
+  playerWins = 0; computerWins = 0; roundNum = 1;
+  $("log").textContent = "新的一場冒險開始！";
+  $("result").textContent = "準備好了嗎？";
+  document.querySelectorAll("[data-choice]").forEach(button => button.disabled = false);
+  $("restartBtn").classList.add("hidden");
+  updateScore();
+});
+</script>
+</body>
+</html>
