@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>you的遊戲基地</title>
+    <style>
+        /* 深色模式（預設電玩大廳風格）與淺色模式變數 */
+        :root {
+            --bg-color: #0b0e14;
+            --bg-gradient: radial-gradient(circle at top center, #1a233a 0%, #0b0e14 70%);
+            --card-bg: rgba(22, 28, 42, 0.85);
+            --card-border: rgba(0, 240, 255, 0.25);
+            --card-hover-border: #00f0ff;
+            --text-main: #f0f4f8;
+            --text-sub: #94a3b8;
+            --accent-cyan: #00f0ff;
+            --accent-purple: #b537f2;
+            --btn-gradient: linear-gradient(135deg, #00f0ff 0%, #0077ff 100%);
+            --btn-text: #05080f;
+            --shadow-glow: 0 0 25px rgba(0, 240, 255, 0.25);
+            --grid-line: rgba(0, 240, 255, 0.05);
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f0f4f8;
+            --bg-gradient: radial-gradient(circle at top center, #e2e8f0 0%, #f8fafc 70%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --card-border: rgba(14, 165, 233, 0.3);
+            --card-hover-border: #0284c7;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --accent-cyan: #0284c7;
+            --accent-purple: #7e22ce;
+            --btn-gradient: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            --btn-text: #ffffff;
+            --shadow-glow: 0 10px 25px rgba(2, 132, 199, 0.15);
+            --grid-line: rgba(15, 23, 42, 0.04);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+                var(--bg-gradient);
+            background-size: 40px 40px, 40px 40px, 100% 100%;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* 頂部導覽列 */
+        header {
+            width: 100%;
+            max-width: 1100px;
+            padding: 24px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--accent-cyan);
+            background: rgba(0, 240, 255, 0.1);
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+            letter-spacing: 1px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        /* 主題切換按鈕 */
+        .theme-toggle {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--card-hover-border);
+            box-shadow: var(--shadow-glow);
+        }
+
+        /* 主視覺標題區 */
+        .hero {
+            text-align: center;
+            margin: 30px 20px 50px;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.2rem, 5vw, 3.4rem);
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 240, 255, 0.2);
+        }
+
+        .hero p {
+            color: var(--text-sub);
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        /* 遊戲卡片網格容器 */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 32px;
+            width: 100%;
+            max-width: 900px;
+            padding: 0 20px 60px;
+        }
+
+        /* 遊戲卡片本體 */
+        .game-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 32px 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), 
+                        border-color 0.3s ease, 
+                        box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .game-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--card-hover-border);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .game-card:hover::before {
+            opacity: 1;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .game-icon {
+            font-size: 3rem;
+            background: rgba(0, 240, 255, 0.1);
+            width: 72px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            border: 1px solid var(--card-border);
+        }
+
+        .game-tag {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(181, 55, 242, 0.15);
+            color: var(--accent-purple);
+            border: 1px solid rgba(181, 55, 242, 0.3);
+        }
+
+        .game-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-main);
+        }
+
+        .game-desc {
+            color: var(--text-sub);
+            font-size: 0.98rem;
+            line-height: 1.6;
+            margin-bottom: 28px;
+            flex-grow: 1;
+        }
+
+        /* 開始遊玩按鈕 */
+        .play-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 14px 20px;
+            background: var(--btn-gradient);
+            color: var(--btn-text);
+            text-decoration: none;
+            font-size: 1.05rem;
+            font-weight: 800;
+            border-radius: 10px;
+            letter-spacing: 1px;
+            transition: filter 0.2s ease, transform 0.2s ease;
+        }
+
+        .play-btn:hover {
+            filter: brightness(1.15);
+            transform: scale(1.02);
+        }
+
+        .play-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* 頁尾 */
+        footer {
+            margin-top: auto;
+            padding: 20px;
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--card-border);
+            width: 100%;
+        }
+
+        footer a {
+            color: var(--accent-cyan);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="status-badge">
+            <span class="status-dot"></span>
+            <span>LOBBY ONLINE</span>
+        </div>
+        <button class="theme-toggle" id="themeBtn" aria-label="切換深淺色模式">
+            <span id="themeIcon">☀️</span>
+            <span id="themeText">切換淺色模式</span>
+        </button>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>you的遊戲基地</h1>
+            <p>SELECT YOUR GAME // 準備好迎接挑戰了嗎？</p>
+        </section>
+
+        <section class="game-grid">
+            <!-- 遊戲卡片 1：猜拳終極大對決 -->
+            <article class="game-card">
+                <div>
+                    <div class="card-header">
+                        <div class="game-icon">✌️</div>
+                        <span class="game-tag">1V1 心理戰</span>
+                    </div>
+                    <h2 class="game-title">猜拳終極大對決</h2>
+                    <p class="game-desc">
+                        剪刀、石頭、布的經典終極對決！考驗你的預判能力與心理博弈，看誰能率先連勝制霸全場。
+                    </p>
+                </div>
+                <a href="rps.html" class="play-btn">
+                    <span>▶ 開始遊玩</span>
+                </a>
+            </article>
+
+            <!-- 遊戲卡片 2：擲雙骰子大對決 -->
+            <article class="game-card">
+                <div>
+                    <div class="card-header">
+                        <div class="game-icon">🎲</div>
+                        <span class="game-tag">運氣與點數</span>
+                    </div>
+                    <h2 class="game-title">擲雙骰子大對決</h2>
